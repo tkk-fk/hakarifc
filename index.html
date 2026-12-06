@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>おもさを はかろう（はかり）｜特別支援教材開発研究所</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbf8f1;
+  --ink:#333;
+  --sub:#888;
+  --accent:#3a7bd5;
+  --accent-soft:#e3edfb;
+  --line:#d8d2c4;
+  --mark:#1f6fd6;
+}
+*{box-sizing:border-box}
+html,body{
+  margin:0;height:100%;
+  overscroll-behavior:none;
+}
+body{
+  height:100vh;height:100dvh;
+  background:var(--bg);color:var(--ink);
+  font-family:'Zen Maru Gothic','BIZ UDPGothic','Hiragino Maru Gothic ProN',sans-serif;
+  touch-action:manipulation;
+  -webkit-user-select:none;user-select:none;
+  -webkit-tap-highlight-color:transparent;
+  overflow:hidden;
+}
+button{font-family:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
+.screen{display:none;height:100%;flex-direction:column}
+.screen.active{display:flex}
+
+/* ---------- せってい ---------- */
+#setup{align-items:center;justify-content:center;gap:clamp(18px,4vh,36px);padding:20px}
+#setup h1{margin:0;font-size:clamp(28px,6vw,48px);font-weight:700;letter-spacing:.08em}
+.group{display:flex;flex-direction:column;align-items:center;gap:10px}
+.group .label{font-size:clamp(16px,3vw,20px);color:var(--sub)}
+.seg{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.seg button{
+  min-width:110px;min-height:56px;padding:8px 18px;
+  font-size:clamp(20px,4vw,28px);font-weight:700;
+  background:#fff;border:3px solid var(--line);border-radius:14px;
+}
+.seg button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+#startBtn{
+  min-width:220px;min-height:68px;margin-top:6px;
+  font-size:clamp(24px,5vw,32px);font-weight:700;letter-spacing:.1em;
+  background:var(--accent);color:#fff;border:none;border-radius:18px;
+  box-shadow:0 4px 0 #2b5fa8;
+}
+#startBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #2b5fa8}
+
+/* 横向きスマホなど 低い画面 */
+@media (max-height:500px){
+  #setup{gap:10px;padding:10px}
+  #setup h1{font-size:26px}
+  .group{flex-direction:row;gap:12px}
+  .group .label{min-width:6.5em;text-align:right;font-size:16px}
+  .seg{flex-wrap:nowrap}
+  .seg button{min-height:44px;font-size:20px;padding:4px 14px;min-width:96px}
+  #startBtn{min-height:48px;margin-top:0}
+}
+
+/* ---------- もんだい ---------- */
+#quiz header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));
+}
+.small-btn{
+  min-width:44px;min-height:44px;padding:6px 16px;
+  font-size:18px;font-weight:700;
+  background:#fff;border:2px solid var(--line);border-radius:12px;
+}
+.right{display:flex;align-items:center;gap:12px}
+#zoomBtn{font-size:22px;padding:6px 12px}
+#zoomBtn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+#progress{font-size:20px;color:var(--sub);font-weight:700}
+#stage{flex:1;min-height:0;position:relative}
+#pro{position:absolute;left:2vw;right:2vw;top:4px;bottom:4px;width:calc(100% - 4vw);height:calc(100% - 8px);display:block}
+#foot{
+  display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.5vh,14px);
+  padding:6px 14px 16px;padding-bottom:max(16px,env(safe-area-inset-bottom));
+}
+#nextBtn{
+  min-width:200px;min-height:60px;padding:6px 24px;
+  font-size:28px;font-weight:700;letter-spacing:.1em;
+  background:var(--accent);color:#fff;border:none;border-radius:16px;
+  box-shadow:0 4px 0 #2b5fa8;
+}
+#nextBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #2b5fa8}
+#answer{
+  text-align:center;line-height:1.15;
+  font-size:clamp(40px,min(9vw,11vh),84px);font-weight:700;color:var(--mark);
+  visibility:hidden;
+}
+#answer.show{visibility:visible}
+#ansMain{min-height:1.15em}
+#ansSub{display:none;font-size:.45em;min-height:1.15em}
+#answer.has-sub #ansSub{display:block}
+/* 低い画面では こたえを 横に ならべて 高さを おさえる */
+@media (max-height:500px){
+  #foot{flex-direction:row;justify-content:center;gap:28px;padding:4px 14px 8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  #answer{font-size:36px}
+  #nextBtn{min-width:150px;min-height:48px;font-size:22px}
+  #answer.has-sub{display:flex;align-items:baseline;justify-content:center;gap:.3em}
+  #answer.has-sub #ansSub{display:block}
+}
+
+/* ---------- おしまい ---------- */
+#end{align-items:center;justify-content:center;gap:28px;padding:20px}
+#end h2{margin:0;font-size:clamp(36px,8vw,60px)}
+#end .btns{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+#end .btns button{
+  min-width:200px;min-height:60px;font-size:24px;font-weight:700;
+  border-radius:16px;border:3px solid var(--accent);background:#fff;color:var(--accent);
+}
+#end .btns button.primary{background:var(--accent);color:#fff}
+</style>
+</head>
+<body>
+
+<section id="setup" class="screen active">
+  <h1>おもさを はかろう</h1>
+  <div class="group">
+    <div class="label">はかり</div>
+    <div class="seg" id="scaleSeg">
+      <button data-v="1kg" aria-pressed="true">1kgばかり</button>
+      <button data-v="2kg" aria-pressed="false">2kgばかり</button>
+      <button data-v="4kg" aria-pressed="false">4kgばかり</button>
+    </div>
+  </div>
+  <div class="group">
+    <div class="label">おもさ</div>
+    <div class="seg" id="modeSeg">
+      <button data-v="kg" aria-pressed="true">ちょうど</button>
+      <button data-v="g" aria-pressed="false">はんぱ</button>
+      <button data-v="random" aria-pressed="false">ランダム</button>
+    </div>
+  </div>
+  <div class="group">
+    <div class="label">もんだいの かず</div>
+    <div class="seg" id="countSeg">
+      <button data-v="5" aria-pressed="true">5もん</button>
+      <button data-v="10" aria-pressed="false">10もん</button>
+      <button data-v="15" aria-pressed="false">15もん</button>
+    </div>
+  </div>
+  <button id="startBtn">スタート</button>
+</section>
+
+<section id="quiz" class="screen">
+  <header>
+    <button class="small-btn" id="backBtn">もどる</button>
+    <div class="right">
+      <div id="progress"></div>
+      <button class="small-btn" id="zoomBtn" aria-pressed="false" aria-label="かくだい">🔍</button>
+    </div>
+  </header>
+  <div id="stage">
+    <svg id="pro" viewBox="0 0 1000 1080" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <g id="body"></g>
+      <g id="scale"></g>
+      <g id="mark" visibility="hidden"></g>
+      <g id="needle"></g>
+    </svg>
+  </div>
+  <div id="foot">
+    <div id="answer"><div id="ansMain"></div><div id="ansSub"></div></div>
+    <button id="nextBtn">こたえ</button>
+  </div>
+</section>
+
+<section id="end" class="screen">
+  <h2>おしまい</h2>
+  <div class="btns">
+    <button class="primary" id="againBtn">もういちど</button>
+    <button id="toSetupBtn">せってい</button>
+  </div>
+</section>
+
+<script>
+'use strict';
+/* ===== 定数（SVG単位） ===== */
+const VB_W = 1000, VB_H = 1080;
+const CX = 500, CY = 590;    // 目もり板の中心
+const FACE_R = 450;          // 白い目もり板の半径
+const R = 380;               // 目もりの外がわの半径
+const READ_R = R - 20;       // 目もりを読む位置（拡大の中心）
+const MARK = '#1f6fd6';
+const FONT = "'Zen Maru Gothic','BIZ UDPGothic',sans-serif";
+
+/* ===== はかりの種類（教科書の はかりと 同じ つくり） =====
+   max:ひょう量  tick:いちばん小さい目もり  mid:中くらいの目もり
+   small:外がわに 小さい数を かく間かく  big:内がわに 大きい数を かく間かく（すべて g）
+   ※ 2kg は 写真が ないので 1kg・4kg に そろえた つくり */
+const SCALES = {
+  '1kg': { max: 1000, tick: 5,  mid: 10,  small: 50,  big: 200 },
+  '2kg': { max: 2000, tick: 10, mid: 50,  small: 100, big: 500 },
+  '4kg': { max: 4000, tick: 20, mid: 100, small: 200, big: 500 }
+};
+
+/* ===== 純粋関数 ===== */
+function randInt(a, b, rnd){ return a + Math.floor((rnd || Math.random)() * (b - a + 1)); }
+
+// 目もり板の上での 2つの重さの へだたり（ぐるっと 1しゅうするので 0 と max は となり）
+function dialDist(a, b, max){
+  const d = Math.abs(a - b) % max;
+  return Math.min(d, max - d);
+}
+
+// 1問ぶんの重さ。kind 'kg' → 大きい数の 目もり ちょうど（0.5kg・1kg など）
+//                  kind 'g'  → それ いがいの 目もり（はんぱな 重さ）
+function makeWeight(sc, kind, rnd){
+  if (kind === 'kg') return randInt(1, sc.max / sc.big - 1, rnd) * sc.big;
+  let v;
+  do { v = randInt(1, sc.max / sc.tick - 1, rnd) * sc.tick; } while (v % sc.big === 0);
+  return v;
+}
+
+// 問題の列：重さ（g）の配列。0 と max（どちらも 真上）は出さない
+// mode: 'kg' / 'g'（kgとg）/ 'random'
+function makeQuestions(sc, mode, n, rnd){
+  rnd = rnd || Math.random;
+  const gap = sc.max * 0.06;                   // つづけて 近い所に ならないように
+  const qs = [], used = new Set();
+  const near = v => qs.length && dialDist(v, qs[qs.length - 1], sc.max) < gap;
+  const pick = (kind, allowDup) => {
+    for (let t = 0; t < 300; t++){
+      const v = makeWeight(sc, kind, rnd);
+      if (!near(v) && (allowDup || !used.has(v))) return v;
+    }
+    return null;
+  };
+  for (let i = 0; i < n; i++){
+    const kind = mode === 'random' ? (rnd() < 0.5 ? 'kg' : 'g') : mode;
+    let v = pick(kind, false);
+    if (v === null) v = pick(kind, true);       // ちょうどkg は かずが 少ないので くりかえす
+    if (v === null) v = makeWeight(sc, kind, rnd);
+    used.add(v);
+    qs.push(v);
+  }
+  return qs;
+}
+
+// こたえの文字：{ main:'1kg200g', sub:'（1200g）' }  1kg未満は sub なし
+function formatWeight(g){
+  if (g < 1000) return { main: g + 'g', sub: '' };
+  const kg = Math.floor(g / 1000), r = g % 1000;
+  return { main: kg + 'kg' + (r ? r + 'g' : ''), sub: '（' + g + 'g）' };
+}
+
+// 外がわの 小さい数（大きい数の ところは かかない）
+function smallLabel(v, sc){
+  if (v === 0) return '0';
+  if (v % sc.small !== 0 || v % sc.big === 0) return null;
+  if (v < 1000) return v === sc.small ? v + 'g' : String(v);
+  return String(v / 1000);                       // 1.2 など（kg）
+}
+
+// 内がわの 大きい数：[数, 単位]
+function bigLabel(v, sc){
+  if (v % sc.big !== 0) return null;
+  if (v === 0) return [String(sc.max / 1000), 'kg'];  // 真上は ひょう量
+  if (sc.max <= 1000) return [String(v), 'g'];
+  return v % 1000 === 0 ? [String(v / 1000), 'kg'] : [String(v / 1000), ''];
+}
+
+// 目もりの 外の しるし：'dia'（ひし形）・'ring'（小さい丸）・null
+function markerKind(v, sc){
+  if (v === 0) return null;
+  if (v % sc.big === 0) return (sc.max <= 1000 || v % 1000 === 0) ? 'dia' : 'ring';
+  if (sc.max <= 1000 && v % 100 === 50) return 'ring';
+  return null;
+}
+
+// 重さ v → 真上から 時計回りの角度（度）
+function weightAngle(v, max){ return v / max * 360; }
+
+// 角度 a（真上0°・時計回り）・半径 r の SVG 座標
+function polar(a, r){
+  const t = a * Math.PI / 180;
+  return [CX + r * Math.sin(t), CY - r * Math.cos(t)];
+}
+
+// 画面の あいている広さに ぴったり あわせた かくだい用 viewBox
+const ZOOM_SHORT = 300;      // 画面の短い方に 見せる はば
+function zoomViewBox(v, sc, boxW, boxH){
+  if (!(boxW > 0 && boxH > 0)){ boxW = 600; boxH = 400; }
+  // 1目もりの間かくが 14px 以上になるように（低い画面でも しっかり拡大）
+  const tickGap = 2 * Math.PI * R * sc.tick / sc.max;
+  const k = Math.max(Math.min(boxW, boxH) / ZOOM_SHORT, 14 / tickGap);
+  const w = boxW / k, h = boxH / k;
+  const [px, py] = polar(weightAngle(v, sc.max), READ_R);
+  const fit = (c, size, total) => size >= total ? (total - size) / 2 : Math.max(0, Math.min(total - size, c - size / 2));
+  return fit(px, w, VB_W).toFixed(1) + ' ' + fit(py, h, VB_H).toFixed(1) + ' ' + w.toFixed(1) + ' ' + h.toFixed(1);
+}
+
+function tickLen(v, sc){ return v % sc.big === 0 ? 50 : v % sc.small === 0 ? 38 : v % sc.mid === 0 ? 27 : 16; }
+
+/* ===== はかりの描画 ===== */
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, text){
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function drawScale(key){
+  const sc = SCALES[key];
+  const body = document.getElementById('body'), g = document.getElementById('scale');
+  body.textContent = ''; g.textContent = '';
+  // さら・じく
+  body.appendChild(el('rect', {x: 460, y: 56, width: 80, height: 50, fill: '#9aa3ad'}));
+  body.appendChild(el('rect', {x: 170, y: 26, width: 660, height: 36, rx: 18, fill: '#c3cad2', stroke: '#7d8791', 'stroke-width': 3}));
+  // 本体
+  body.appendChild(el('rect', {x: 28, y: 100, width: 944, height: 966, rx: 70,
+    fill: '#e9edf1', stroke: '#7d8791', 'stroke-width': 4}));
+  // 目もり板
+  body.appendChild(el('circle', {cx: CX, cy: CY, r: FACE_R, fill: '#fff', stroke: '#7d8791', 'stroke-width': 4}));
+  const txt = (x, y, size, str, attrs) => el('text', Object.assign({x, y, 'text-anchor': 'middle',
+    'dominant-baseline': 'central', 'font-size': size, 'font-weight': 700, fill: '#333', 'font-family': FONT}, attrs || {}), str);
+  for (let v = 0; v < sc.max; v += sc.tick){
+    const a = weightAngle(v, sc.max), len = tickLen(v, sc);
+    const [x1, y1] = polar(a, R), [x2, y2] = polar(a, R - len);
+    g.appendChild(el('line', {x1, y1, x2, y2, stroke: '#333',
+      'stroke-width': v % sc.big === 0 ? 4 : v % sc.small === 0 ? 3 : v % sc.mid === 0 ? 2.4 : 1.6}));
+    // しるし
+    const mk = markerKind(v, sc);
+    if (mk === 'dia'){
+      const [o1, p1] = polar(a, R), [o2, p2] = polar(a, R + 14);
+      g.appendChild(el('line', {x1: o1, y1: p1, x2: o2, y2: p2, stroke: '#333', 'stroke-width': 3}));
+      const t = a * Math.PI / 180, dx = Math.sin(t), dy = -Math.cos(t), px = Math.cos(t), py = Math.sin(t);
+      const Q = (al, sd) => (CX + dx * al + px * sd).toFixed(1) + ',' + (CY + dy * al + py * sd).toFixed(1);
+      g.appendChild(el('polygon', {points: [Q(R + 14, 0), Q(R + 24, 7), Q(R + 34, 0), Q(R + 24, -7)].join(' '),
+        fill: '#fff', stroke: '#333', 'stroke-width': 2.5}));
+    } else if (mk === 'ring'){
+      const [o1, p1] = polar(a, R), [o2, p2] = polar(a, R + 7);
+      g.appendChild(el('line', {x1: o1, y1: p1, x2: o2, y2: p2, stroke: '#333', 'stroke-width': 2.4}));
+      const [rx, ry] = polar(a, R + 12);
+      g.appendChild(el('circle', {cx: rx, cy: ry, r: 5, fill: '#fff', stroke: '#333', 'stroke-width': 2}));
+    }
+    // 外がわの 小さい数
+    const sl = smallLabel(v, sc);
+    if (sl !== null){
+      const [tx, ty] = polar(a, R + 46);
+      g.appendChild(txt(tx, ty, 26, sl, {fill: '#444'}));
+    }
+    // 内がわの 大きい数
+    const bl = bigLabel(v, sc);
+    if (bl){
+      const [tx, ty] = polar(a, R - 108);
+      const t = txt(tx, ty, 72, bl[0]);
+      if (bl[1]) t.appendChild(el('tspan', {'font-size': 40}, bl[1]));
+      g.appendChild(t);
+    }
+  }
+  // ひょう量・目量
+  g.appendChild(txt(CX, CY + 125, 26, 'ひょう量 ' + key + '　目量 ' + sc.tick + 'g', {fill: '#666', 'font-weight': 500}));
+}
+
+function drawNeedle(v, sc){
+  const a = weightAngle(v, sc.max), t = a * Math.PI / 180;
+  const dx = Math.sin(t), dy = -Math.cos(t), px = Math.cos(t), py = Math.sin(t);
+  const P = (along, side) => (CX + dx * along + px * side).toFixed(1) + ',' + (CY + dy * along + py * side).toFixed(1);
+  const g = document.getElementById('needle');
+  g.textContent = '';
+  g.appendChild(el('polygon', {points: [P(R - 4, 0), P(0, 9), P(-70, 6), P(-70, -6), P(0, -9)].join(' '),
+    fill: '#e0463b'}));
+  g.appendChild(el('circle', {cx: CX, cy: CY, r: 22, fill: '#666'}));
+
+  // こたえ：針が さしている 目もりに 色をつける（目もりを 太く・外がわに 三角）
+  const m = document.getElementById('mark');
+  m.textContent = '';
+  const [x1, y1] = polar(a, R + 2), [x2, y2] = polar(a, R - tickLen(v, sc) - 4);
+  m.appendChild(el('line', {x1, y1, x2, y2, stroke: MARK, 'stroke-width': 7, 'stroke-linecap': 'round'}));
+  m.appendChild(el('polygon', {points: [P(R + 4, 0), P(R + 30, 12), P(R + 30, -12)].join(' '), fill: MARK}));
+  m.setAttribute('visibility', 'hidden');
+}
+
+/* ===== 状態 ===== */
+const state = { scale:'1kg', mode:'kg', count:5, qs:[], idx:0, shown:false, zoom:false };
+const VIEW_FULL = '0 0 ' + VB_W + ' ' + VB_H;
+const $ = id => document.getElementById(id);
+
+function applyZoom(){
+  const svg = $('pro');
+  $('zoomBtn').setAttribute('aria-pressed', state.zoom ? 'true' : 'false');
+  // 全体：はかり全体を おさめる ／ 拡大：SVGの 大きさに ぴったりの viewBox
+  svg.setAttribute('viewBox', state.zoom
+    ? zoomViewBox(state.qs[state.idx], SCALES[state.scale], svg.clientWidth, svg.clientHeight)
+    : VIEW_FULL);
+}
+window.addEventListener('resize', () => { if (state.zoom && $('quiz').classList.contains('active')) applyZoom(); });
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+}
+
+function renderQuestion(){
+  const sc = SCALES[state.scale], v = state.qs[state.idx];
+  drawNeedle(v, sc);
+  const f = formatWeight(v);
+  $('ansMain').textContent = f.main;
+  $('ansSub').textContent = f.sub;
+  $('answer').classList.remove('show');
+  $('nextBtn').textContent = 'こたえ';
+  state.shown = false;
+  $('progress').textContent = (state.idx + 1) + ' / ' + state.qs.length;
+  applyZoom();
+}
+
+function startQuiz(){
+  const sc = SCALES[state.scale];
+  state.qs = makeQuestions(sc, state.mode, state.count);
+  state.idx = 0;
+  state.zoom = false;
+  drawScale(state.scale);
+  // 1kgをこえる はかりでは（ ）の行の 高さを 先に とっておく（拡大の大きさが ずれないように）
+  $('answer').classList.toggle('has-sub', sc.max > 1000);
+  show('quiz');          // 画面を出してから 描く（拡大の大きさを正しく はかるため）
+  renderQuestion();
+}
+
+let lockUntil = 0;   // すばやい 2回おしで こたえを とばさない
+function advance(){
+  if (!$('quiz').classList.contains('active')) return;
+  const now = Date.now();
+  if (now < lockUntil) return;
+  lockUntil = now + 400;
+  if (!state.shown){
+    $('answer').classList.add('show');
+    $('mark').setAttribute('visibility', 'visible');
+    $('nextBtn').textContent = 'つぎへ';
+    state.shown = true;
+  } else if (state.idx < state.qs.length - 1){
+    state.idx++;
+    state.zoom = false;   // つぎの問題は 全体が見える状態から
+    renderQuestion();
+  } else {
+    show('end');
+  }
+}
+
+/* ===== イベント ===== */
+function bindSeg(id, key, conv){
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    state[key] = conv(b.dataset.v);
+  });
+}
+bindSeg('scaleSeg', 'scale', v => v);
+bindSeg('modeSeg', 'mode', v => v);
+bindSeg('countSeg', 'count', v => parseInt(v, 10));
+$('startBtn').addEventListener('click', startQuiz);
+$('nextBtn').addEventListener('click', advance);
+$('nextBtn').addEventListener('keydown', e => { if (e.repeat) e.preventDefault(); });  // 長押しで どんどん進まない
+$('backBtn').addEventListener('click', () => show('setup'));
+$('zoomBtn').addEventListener('click', () => { state.zoom = !state.zoom; applyZoom(); });
+$('againBtn').addEventListener('click', startQuiz);
+$('toSetupBtn').addEventListener('click', () => show('setup'));
+document.addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('button')) return;  // ボタン本来の操作をじゃましない
+  if (e.repeat) return;                                         // 長押しで どんどん進まない
+  if ((e.key === ' ' || e.key === 'Enter') && $('quiz').classList.contains('active')){
+    e.preventDefault(); advance();
+  }
+});
+// iOS のピンチズーム抑制
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+drawScale(state.scale);
+</script>
+</body>
+</html>
