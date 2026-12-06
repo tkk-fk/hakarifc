@@ -41,7 +41,7 @@ button{font-family:inherit;color:inherit;touch-action:manipulation;cursor:pointe
 .group{display:flex;flex-direction:column;align-items:center;gap:10px}
 .group .label{font-size:clamp(16px,3vw,20px);color:var(--sub)}
 .seg{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-.seg button{
+.seg button{white-space:nowrap;
   min-width:110px;min-height:56px;padding:8px 18px;
   font-size:clamp(20px,4vw,28px);font-weight:700;
   background:#fff;border:3px solid var(--line);border-radius:14px;
@@ -55,8 +55,19 @@ button{font-family:inherit;color:inherit;touch-action:manipulation;cursor:pointe
 }
 #startBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #2b5fa8}
 
+/* はみ出すときは 設定画面だけ スクロールできる（上が 切れないよう margin:auto で 中央よせ） */
+#setup{overflow-y:auto;justify-content:flex-start}
+#setup > :first-child{margin-top:auto}
+#setup > :last-child{margin-bottom:auto}
+/* はばの せまい スマホ */
+@media (max-width:400px){
+  #setup{gap:16px;padding:16px 8px}
+  .seg{gap:6px}
+  .seg button{min-width:0;padding:6px 8px;font-size:17px;min-height:50px}
+}
+
 /* 横向きスマホなど 低い画面 */
-@media (max-height:500px){
+@media (max-height:500px) and (min-width:460px){
   #setup{gap:10px;padding:10px}
   #setup h1{font-size:26px}
   .group{flex-direction:row;gap:12px}
@@ -103,7 +114,7 @@ button{font-family:inherit;color:inherit;touch-action:manipulation;cursor:pointe
 #ansSub{display:none;font-size:.45em;min-height:1.15em}
 #answer.has-sub #ansSub{display:block}
 /* 低い画面では こたえを 横に ならべて 高さを おさえる */
-@media (max-height:500px){
+@media (max-height:500px) and (min-width:460px){
   #foot{flex-direction:row;justify-content:center;gap:28px;padding:4px 14px 8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
   #answer{font-size:36px}
   #nextBtn{min-width:150px;min-height:48px;font-size:22px}
@@ -129,9 +140,9 @@ button{font-family:inherit;color:inherit;touch-action:manipulation;cursor:pointe
   <div class="group">
     <div class="label">はかり</div>
     <div class="seg" id="scaleSeg">
-      <button data-v="1kg" aria-pressed="true">1kgばかり</button>
-      <button data-v="2kg" aria-pressed="false">2kgばかり</button>
-      <button data-v="4kg" aria-pressed="false">4kgばかり</button>
+      <button data-v="1kg" aria-pressed="true">1kg</button>
+      <button data-v="2kg" aria-pressed="false">2kg</button>
+      <button data-v="4kg" aria-pressed="false">4kg</button>
     </div>
   </div>
   <div class="group">
